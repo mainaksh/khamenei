@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Khamenei Regime — Global Accountability Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+:root{
+  --bg-void:#000;--bg-deep:#080b14;--bg-panel:#0c1120;--bg-card:#111827;
+  --border:#1e2d45;--border-bright:#c0392b;
+  --red:#e74c3c;--red2:#c0392b;--amber:#f39c12;--cyan:#00bcd4;--blue:#2980b9;
+  --green:#27ae60;--white:#ecf0f1;--dim:#7f8c8d;--mid:#95a5a6;
+  --font-mono:'Share Tech Mono',monospace;--font-display:'Orbitron',sans-serif;--font-body:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg-void);color:var(--white);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px);
+pointer-events:none;z-index:9999;}
+
+/* ══════════════ SUPREME LEADER BANNER ══════════════ */
+.supreme-banner{
+  background:linear-gradient(135deg,#1a0000 0%,#2d0000 30%,#1a0000 60%,#000 100%);
+  border-bottom:3px solid var(--red2);
+  position:relative;overflow:hidden;
+  padding:0;
+}
+.supreme-banner::before{
+  content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(192,57,43,0.04) 60px,rgba(192,57,43,0.04) 61px);
+  pointer-events:none;
+}
+.supreme-banner::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,transparent,var(--red),#ff6b6b,var(--red),transparent);
+  animation:scanline-h 3s linear infinite;
+}
+@keyframes scanline-h{from{background-position:0 0;}to{background-position:200% 0;}}
+
+.banner-inner{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;
+  gap:0;padding:20px 28px;
+}
+
+.regime-emblem{
+  width:80px;height:80px;border:2px solid var(--red2);border-radius:6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(192,57,43,0.1);box-shadow:0 0 30px rgba(192,57,43,0.4);
+  margin-right:20px;flex-shrink:0;
+}
+.regime-emblem-icon{font-size:32px;line-height:1;}
+.regime-emblem-text{font-family:var(--font-display);font-size:7px;letter-spacing:1px;color:var(--red);margin-top:4px;text-align:center;}
+
+.leader-block{padding:0 24px;border-left:1px solid rgba(192,57,43,0.3);border-right:1px solid rgba(192,57,43,0.3);}
+.leader-title{font-family:var(--font-mono);font-size:10px;letter-spacing:3px;color:var(--red);text-transform:uppercase;margin-bottom:4px;}
+.leader-name{font-family:var(--font-display);font-size:26px;font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 0 30px rgba(231,76,60,0.6);line-height:1.1;}
+.leader-name span{color:var(--red);}
+.leader-sub{font-family:var(--font-mono);font-size:10px;color:var(--dim);letter-spacing:2px;margin-top:4px;}
+.leader-tenure{display:flex;gap:16px;margin-top:10px;}
+.tenure-badge{font-family:var(--font-mono);font-size:9px;padding:3px 8px;border:1px solid rgba(192,57,43,0.5);border-radius:2px;color:var(--red);letter-spacing:1px;background:rgba(192,57,43,0.08);}
+
+.atrocity-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 20px;}
+.atrocity-card{
+  background:rgba(0,0,0,0.5);border:1px solid rgba(192,57,43,0.3);border-radius:4px;
+  padding:12px 14px;text-align:center;position:relative;overflow:hidden;
+  transition:all 0.2s;
+}
+.atrocity-card:hover{border-color:var(--red);box-shadow:0 0 20px rgba(231,76,60,0.2);}
+.atrocity-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--red),transparent);}
+.atrocity-num{font-family:var(--font-display);font-size:22px;font-weight:900;color:var(--red);line-height:1;text-shadow:0 0 15px rgba(231,76,60,0.5);}
+.atrocity-unit{font-family:var(--font-display);font-size:11px;color:var(--amber);margin-left:2px;}
+.atrocity-lbl{font-family:var(--font-mono);font-size:8px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:3px;}
+.atrocity-src{font-family:var(--font-body);font-size:9px;color:rgba(127,140,141,0.7);margin-top:2px;}
+
+/* ══════════════ FUNDING STRIP ══════════════ */
+.funding-strip{
+  background:linear-gradient(90deg,#0a0800,#1a1200,#0a0800);
+  border-bottom:1px solid rgba(243,156,18,0.3);
+  padding:12px 28px;
+  display:flex;align-items:center;gap:24px;
+  flex-wrap:wrap;
+}
+.funding-title{font-family:var(--font-display);font-size:10px;letter-spacing:2px;color:var(--amber);white-space:nowrap;}
+.funding-items{display:flex;flex-wrap:wrap;gap:8px;flex:1;}
+.funding-item{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(243,156,18,0.08);border:1px solid rgba(243,156,18,0.25);
+  border-radius:3px;padding:5px 10px;
+  font-family:var(--font-mono);font-size:10px;color:var(--amber);letter-spacing:1px;
+  white-space:nowrap;
+}
+.funding-item b{color:#fff;font-size:12px;}
+.funding-total{
+  font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--amber);
+  padding:6px 14px;border:2px solid var(--amber);border-radius:3px;
+  box-shadow:0 0 15px rgba(243,156,18,0.3);white-space:nowrap;
+}
+.funding-note{font-family:var(--font-mono);font-size:8px;color:var(--dim);white-space:nowrap;}
+
+/* ══════════════ DEATH TOLL TICKER ══════════════ */
+.death-ticker{
+  background:#0a0000;
+  border-bottom:1px solid rgba(231,76,60,0.3);
+  padding:8px 28px;
+  display:flex;align-items:center;gap:16px;
+  overflow:hidden;
+}
+.ticker-label{font-family:var(--font-display);font-size:9px;letter-spacing:2px;color:var(--red);white-space:nowrap;flex-shrink:0;}
+.ticker-track{flex:1;overflow:hidden;position:relative;}
+.ticker-inner{display:flex;gap:40px;animation:ticker 35s linear infinite;white-space:nowrap;}
+.ticker-inner:hover{animation-play-state:paused;}
+@keyframes ticker{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.ticker-item{font-family:var(--font-mono);font-size:10px;color:var(--mid);letter-spacing:1px;}
+.ticker-item b{color:var(--red);}
+.ticker-item span{color:var(--amber);}
+
+/* ══════════════ MAIN LAYOUT ══════════════ */
+.main-layout{display:grid;grid-template-columns:340px 1fr 340px;gap:6px;padding:6px;}
+
+.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;position:relative;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:0.5;}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.4);}
+.panel-title{font-family:var(--font-display);font-size:9px;letter-spacing:2px;color:var(--cyan);}
+.panel-badge{font-family:var(--font-mono);font-size:8px;padding:2px 6px;border:1px solid var(--blue);border-radius:2px;color:var(--blue);letter-spacing:1px;}
+
+/* ══════════════ ENTITY LIST ══════════════ */
+.entity-list{grid-row:1/3;display:flex;flex-direction:column;max-height:820px;}
+.search-area{padding:8px 10px;border-bottom:1px solid var(--border);display:flex;gap:6px;}
+.s-input{flex:1;background:rgba(0,0,0,0.6);border:1px solid var(--border);border-radius:3px;padding:6px 9px;font-family:var(--font-mono);font-size:10px;color:#fff;outline:none;transition:border-color 0.2s;}
+.s-input:focus{border-color:var(--cyan);}
+.s-input::placeholder{color:var(--dim);}
+.filter-row{padding:5px 10px 8px;display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--border);}
+.fbtn{background:transparent;border:1px solid var(--border);border-radius:2px;padding:3px 7px;color:var(--dim);font-family:var(--font-mono);font-size:8px;cursor:pointer;transition:all 0.2s;letter-spacing:1px;}
+.fbtn:hover,.fbtn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,188,212,0.08);}
+.entity-scroll{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.entity-item{padding:9px 12px;border-bottom:1px solid rgba(30,45,69,0.5);cursor:pointer;transition:all 0.15s;display:grid;grid-template-columns:1fr auto;gap:3px;animation:fadeInUp 0.3s ease forwards;}
+.entity-item:hover{background:rgba(0,188,212,0.05);border-left:2px solid var(--cyan);padding-left:10px;}
+.entity-item.sel{background:rgba(231,76,60,0.08);border-left:2px solid var(--red);}
+.e-name{font-family:var(--font-body);font-size:12px;font-weight:700;color:#fff;}
+.e-country{font-family:var(--font-mono);font-size:9px;color:var(--dim);margin-top:1px;}
+.e-fighters{font-family:var(--font-display);font-size:11px;color:var(--amber);text-align:right;}
+.e-year{font-family:var(--font-mono);font-size:8px;color:var(--dim);text-align:right;}
+.threat-bar{height:2px;background:var(--border);margin-top:5px;grid-column:1/3;border-radius:1px;overflow:hidden;}
+.threat-fill{height:100%;border-radius:1px;transition:width 0.6s ease;}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ══════════════ MAP ══════════════ */
+.map-panel{grid-row:1;}
+#map{height:430px;width:100%;filter:saturate(0.25) brightness(0.6);}
+#map:hover{filter:saturate(0.5) brightness(0.8);}
+.leaflet-popup-content-wrapper{background:#0c1120!important;border:1px solid var(--red)!important;border-radius:4px!important;color:#fff!important;font-family:var(--font-body)!important;box-shadow:0 0 20px rgba(231,76,60,0.3)!important;}
+.leaflet-popup-tip{background:#0c1120!important;}
+
+/* ══════════════ DETAIL ══════════════ */
+.detail-panel{grid-row:1/3;display:flex;flex-direction:column;max-height:820px;}
+.detail-body{padding:14px;flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.detail-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--dim);font-family:var(--font-mono);font-size:10px;text-align:center;letter-spacing:1px;}
+.d-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--cyan);margin-bottom:3px;}
+.d-sub{font-family:var(--font-mono);font-size:9px;color:var(--dim);letter-spacing:2px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.d-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.d-stat{background:rgba(0,0,0,0.5);border:1px solid var(--border);border-radius:3px;padding:9px;}
+.d-stat-val{font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--amber);display:block;}
+.d-stat-lbl{font-family:var(--font-mono);font-size:8px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-top:2px;display:block;}
+.d-section{font-family:var(--font-display);font-size:8px;letter-spacing:2px;color:var(--blue);text-transform:uppercase;margin-bottom:6px;padding-bottom:3px;border-bottom:1px solid rgba(41,128,185,0.2);}
+.d-desc{font-family:var(--font-body);font-size:11px;line-height:1.65;color:var(--mid);margin-bottom:12px;}
+.tag-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+.tag{font-family:var(--font-mono);font-size:8px;padding:2px 6px;border-radius:2px;letter-spacing:1px;}
+.t-red{background:rgba(231,76,60,0.12);border:1px solid rgba(231,76,60,0.4);color:#e74c3c;}
+.t-blue{background:rgba(41,128,185,0.12);border:1px solid rgba(41,128,185,0.4);color:#2980b9;}
+.t-amber{background:rgba(243,156,18,0.12);border:1px solid rgba(243,156,18,0.4);color:#f39c12;}
+.t-green{background:rgba(39,174,96,0.12);border:1px solid rgba(39,174,96,0.4);color:#27ae60;}
+.t-purple{background:rgba(142,68,173,0.12);border:1px solid rgba(142,68,173,0.4);color:#8e44ad;}
+.threat-meter{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:3px;}
+.threat-meter-fill{height:100%;border-radius:3px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);}
+.threat-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:8px;color:var(--dim);margin-bottom:10px;}
+
+/* ══════════════ TIMELINE ══════════════ */
+.timeline-row{grid-column:1/3;padding:10px 16px;display:flex;align-items:center;gap:14px;background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;}
+.tl-lbl{font-family:var(--font-mono);font-size:9px;color:var(--dim);letter-spacing:1px;white-space:nowrap;}
+.year-disp{font-family:var(--font-display);font-size:20px;font-weight:900;color:var(--cyan);text-shadow:0 0 12px rgba(0,188,212,0.5);min-width:56px;text-align:center;}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:linear-gradient(90deg,var(--red),var(--border));border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--cyan);border:2px solid var(--bg-void);box-shadow:0 0 8px rgba(0,188,212,0.6);cursor:pointer;}
+.era-tags{display:flex;gap:3px;}
+.era-tag{font-family:var(--font-mono);font-size:8px;padding:2px 5px;border-radius:2px;cursor:pointer;border:1px solid transparent;transition:all 0.2s;color:var(--dim);}
+.era-tag:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* ══════════════ NETWORK ══════════════ */
+.network-panel{grid-column:2;grid-row:2;}
+#net-svg{width:100%;height:320px;display:block;}
+
+/* ══════════════ STATS ROW ══════════════ */
+.stats-row{grid-column:1/4;display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.s-card{background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;padding:13px 14px;position:relative;overflow:hidden;transition:all 0.2s;}
+.s-card:hover{border-color:var(--red);box-shadow:0 0 15px rgba(231,76,60,0.15);}
+.s-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.s-card.cr::after{background:linear-gradient(90deg,transparent,var(--red));}
+.s-card.ca::after{background:linear-gradient(90deg,transparent,var(--amber));}
+.s-card.cb::after{background:linear-gradient(90deg,transparent,var(--blue));}
+.s-card.cc::after{background:linear-gradient(90deg,transparent,var(--cyan));}
+.s-card.cg::after{background:linear-gradient(90deg,transparent,var(--green));}
+.s-card.cp::after{background:linear-gradient(90deg,transparent,#8e44ad);}
+.s-val{font-family:var(--font-display);font-size:24px;font-weight:900;line-height:1;margin-bottom:3px;}
+.s-val.r{color:var(--red);} .s-val.a{color:var(--amber);} .s-val.b{color:var(--blue);} .s-val.c{color:var(--cyan);} .s-val.g{color:var(--green);} .s-val.p{color:#8e44ad;}
+.s-lbl{font-family:var(--font-mono);font-size:8px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;}
+.s-sub{font-family:var(--font-body);font-size:10px;color:var(--mid);margin-top:3px;}
+
+/* ══════════════ COUNTRY BARS ══════════════ */
+.c-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-family:var(--font-mono);font-size:9px;color:var(--mid);}
+.c-name{width:75px;font-size:9px;}
+.c-bw{flex:1;height:7px;background:rgba(0,0,0,0.4);border-radius:2px;overflow:hidden;}
+.c-b{height:100%;border-radius:2px;transition:width 0.8s ease;}
+.c-n{width:30px;text-align:right;color:var(--dim);}
+
+/* ══════════════ DEATH TOLL SECTION ══════════════ */
+.death-section{grid-column:1/4;background:linear-gradient(135deg,#0a0000,#140000,#0a0000);border:1px solid rgba(231,76,60,0.4);border-radius:4px;padding:20px 24px;}
+.death-section-title{font-family:var(--font-display);font-size:12px;letter-spacing:3px;color:var(--red);margin-bottom:16px;text-align:center;text-shadow:0 0 20px rgba(231,76,60,0.4);}
+.death-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.death-card{background:rgba(0,0,0,0.5);border:1px solid rgba(231,76,60,0.25);border-radius:4px;padding:14px;text-align:center;}
+.death-num{font-family:var(--font-display);font-size:20px;font-weight:900;color:var(--red);line-height:1;}
+.death-event{font-family:var(--font-body);font-size:11px;font-weight:700;color:var(--white);margin-top:5px;}
+.death-detail{font-family:var(--font-body);font-size:10px;color:var(--mid);margin-top:3px;line-height:1.5;}
+.death-src{font-family:var(--font-mono);font-size:8px;color:rgba(231,76,60,0.6);margin-top:5px;letter-spacing:1px;}
+.death-summary{font-family:var(--font-body);font-size:12px;line-height:1.7;color:var(--mid);border-top:1px solid rgba(231,76,60,0.2);padding-top:14px;text-align:center;}
+.death-summary b{color:var(--red);}
+.death-summary span{color:var(--amber);}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SUPREME LEADER BANNER
+══════════════════════════════════════════ -->
+<div class="supreme-banner">
+  <div class="banner-inner">
+    <div style="display:flex;align-items:center;">
+      <div class="regime-emblem">
+        <div class="regime-emblem-icon">☪</div>
+        <div class="regime-emblem-text">SUPREME<br>LEADER</div>
+      </div>
+    </div>
+
+    <div class="leader-block">
+      <div class="leader-title">⚠ SUPREME LEADER OF THE ISLAMIC REPUBLIC OF IRAN — IN POWER SINCE 1989</div>
+      <div class="leader-name">Ali <span>Hosseini</span> Khamenei</div>
+      <div class="leader-sub">COMMANDER-IN-CHIEF · HEAD OF ARMED FORCES · FINAL AUTHORITY ON ALL STATE MATTERS · IRGC SUPREME COMMANDER</div>
+      <div class="leader-tenure">
+        <span class="tenure-badge">BORN: 17 JULY 1939 · MASHHAD, IRAN</span>
+        <span class="tenure-badge">SUPREME LEADER: 4 JUNE 1989 – PRESENT</span>
+        <span class="tenure-badge">37 YEARS IN POWER</span>
+        <span class="tenure-badge">CONTROLS: JUDICIARY · MILITARY · MEDIA · ELECTIONS</span>
+      </div>
+    </div>
+
+    <div class="atrocity-grid">
+      <div class="atrocity-card">
+        <div class="atrocity-num">1.5<span class="atrocity-unit">M+</span></div>
+        <div class="atrocity-lbl">Directly Killed</div>
+        <div class="atrocity-src">Proxy wars + domestic repression</div>
+      </div>
+      <div class="atrocity-card">
+        <div class="atrocity-num">5<span class="atrocity-unit">M+</span></div>
+        <div class="atrocity-lbl">Indirectly Killed</div>
+        <div class="atrocity-src">Conflicts enabled by Iran</div>
+      </div>
+      <div class="atrocity-card">
+        <div class="atrocity-num">$100<span class="atrocity-unit">B+</span></div>
+        <div class="atrocity-lbl">Proxy Funding</div>
+        <div class="atrocity-src">37-year total est.</div>
+      </div>
+      <div class="atrocity-card">
+        <div class="atrocity-num">45<span class="atrocity-unit">+</span></div>
+        <div class="atrocity-lbl">Proxy Groups</div>
+        <div class="atrocity-src">7 countries · active</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ANNUAL FUNDING STRIP
+══════════════════════════════════════════ -->
+<div class="funding-strip">
+  <div class="funding-title">▶ ANNUAL PROXY FUNDING (EST.)</div>
+  <div class="funding-items">
+    <div class="funding-item">Hezbollah <b>$700M–$1B</b></div>
+    <div class="funding-item">Hamas <b>$100M</b></div>
+    <div class="funding-item">PIJ <b>$100M</b></div>
+    <div class="funding-item">Houthis <b>$200M+</b></div>
+    <div class="funding-item">Iraqi PMF <b>$1B+</b></div>
+    <div class="funding-item">Kataib Hezb <b>$200M</b></div>
+    <div class="funding-item">Syrian Ops <b>$6B/yr</b></div>
+    <div class="funding-item">Afghanistan/Fatemiyoun <b>$50M</b></div>
+    <div class="funding-item">Other Groups <b>$500M+</b></div>
+  </div>
+  <div>
+    <div class="funding-total">TOTAL: ~$16B / YEAR</div>
+    <div class="funding-note" style="margin-top:4px;">Sources: US Treasury · FDD · RAND · UANI · Congressional Research Service</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     DEATH TOLL TICKER
+══════════════════════════════════════════ -->
+<div class="death-ticker">
+  <div class="ticker-label">⚠ BLOOD TOLL ▶</div>
+  <div class="ticker-track">
+    <div class="ticker-inner" id="ticker">
+      <span class="ticker-item"><b>500,000+</b> killed in <span>Syria Civil War</span> (Iranian IRGC direct intervention)</span>
+      <span class="ticker-item"><b>377,000+</b> killed in <span>Yemen War</span> (Houthi proxy armed by Iran · UN estimate)</span>
+      <span class="ticker-item"><b>200,000+</b> killed in <span>Iraq</span> by Iranian-backed PMF groups since 2003</span>
+      <span class="ticker-item"><b>1,500+</b> killed in <span>Nov 2019 Iran protests</span> (Amnesty International)</span>
+      <span class="ticker-item"><b>30,000</b> political prisoners executed <span>1988 massacre</span> (under Khomeini, Khamenei was President)</span>
+      <span class="ticker-item"><b>1,500</b> killed in <span>2019–2020 crackdowns</span> alone</span>
+      <span class="ticker-item"><b>176</b> civilians killed in <span>PS752 shootdown</span> 2020 — Iran denied then admitted</span>
+      <span class="ticker-item"><b>85</b> killed in <span>AMIA bombing 1994</span> Buenos Aires — Iran indicted</span>
+      <span class="ticker-item"><b>241</b> US Marines killed in <span>1983 Beirut bombing</span> (Hezbollah/Iran)</span>
+      <span class="ticker-item"><b>Mahsa Amini</b> and <span>500+ protesters killed 2022</span> — Woman Life Freedom uprising</span>
+      <span class="ticker-item">Iran executed <b>800+ people in 2023</b> — <span>highest in 15 years</span> (Amnesty International)</span>
+      <!-- Duplicate for seamless loop -->
+      <span class="ticker-item"><b>500,000+</b> killed in <span>Syria Civil War</span> (Iranian IRGC direct intervention)</span>
+      <span class="ticker-item"><b>377,000+</b> killed in <span>Yemen War</span> (Houthi proxy armed by Iran · UN estimate)</span>
+      <span class="ticker-item"><b>200,000+</b> killed in <span>Iraq</span> by Iranian-backed PMF groups since 2003</span>
+      <span class="ticker-item"><b>1,500+</b> killed in <span>Nov 2019 Iran protests</span> (Amnesty International)</span>
+      <span class="ticker-item"><b>30,000</b> political prisoners executed <span>1988 massacre</span></span>
+      <span class="ticker-item"><b>176</b> civilians killed in <span>PS752 shootdown</span> 2020</span>
+      <span class="ticker-item"><b>85</b> killed in <span>AMIA bombing 1994</span> Buenos Aires</span>
+      <span class="ticker-item"><b>241</b> US Marines killed in <span>1983 Beirut bombing</span></span>
+      <span class="ticker-item">Iran executed <b>800+ people in 2023</b> — <span>highest in 15 years</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN DASHBOARD
+══════════════════════════════════════════ -->
+<div class="main-layout">
+
+  <!-- LEFT: Entity List -->
+  <div class="panel entity-list">
+    <div class="panel-hdr">
+      <span class="panel-title">Proxy Entities</span>
+      <span class="panel-badge" id="ent-count">45 TRACKED</span>
+    </div>
+    <div class="search-area">
+      <input class="s-input" id="searchBox" type="text" placeholder="Search groups...">
+    </div>
+    <div class="filter-row">
+      <button class="fbtn active" onclick="setCF('')" id="btn-all">ALL</button>
+      <button class="fbtn" onclick="setCF('Iraq')" id="btn-Iraq">IRAQ</button>
+      <button class="fbtn" onclick="setCF('Lebanon')" id="btn-Lebanon">LBNON</button>
+      <button class="fbtn" onclick="setCF('Yemen')" id="btn-Yemen">YEMEN</button>
+      <button class="fbtn" onclick="setCF('Syria')" id="btn-Syria">SYRIA</button>
+      <button class="fbtn" onclick="setCF('Palestine')" id="btn-Palestine">PALEST</button>
+      <button class="fbtn" onclick="setCF('Bahrain')" id="btn-Bahrain">BHRN</button>
+      <button class="fbtn" onclick="setCF('Afghanistan')" id="btn-Afghanistan">AFGHAN</button>
+      <button class="fbtn" onclick="setCF('Pakistan')" id="btn-Pakistan">PAKST</button>
+    </div>
+    <div class="entity-scroll" id="entityList"></div>
+  </div>
+
+  <!-- CENTER: Map -->
+  <div class="panel map-panel">
+    <div class="panel-hdr">
+      <span class="panel-title">Geospatial Distribution — IRGC Proxy Footprint</span>
+      <span class="panel-badge">DARK MAP · OSINT</span>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <!-- RIGHT: Detail -->
+  <div class="panel detail-panel">
+    <div class="panel-hdr">
+      <span class="panel-title">Entity Intelligence Profile</span>
+      <span class="panel-badge" id="d-badge">SELECT ENTITY</span>
+    </div>
+    <div class="detail-body" id="detailBody">
+      <div class="detail-placeholder">
+        <div style="font-size:28px;opacity:0.3;">◈</div>
+        <div>SELECT AN ENTITY</div>
+        <div style="opacity:0.5;line-height:1.8;">Click any group in the list<br>to view full intelligence profile</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-row">
+    <span class="tl-lbl">TEMPORAL FILTER</span>
+    <div class="year-disp" id="yearDisp">2025</div>
+    <input type="range" id="yearSlider" min="1979" max="2025" value="2025">
+    <div class="era-tags">
+      <span class="era-tag" onclick="setYear(1982)">1982</span>
+      <span class="era-tag" onclick="setYear(1989)">1989</span>
+      <span class="era-tag" onclick="setYear(2000)">2000</span>
+      <span class="era-tag" onclick="setYear(2006)">2006</span>
+      <span class="era-tag" onclick="setYear(2011)">2011</span>
+      <span class="era-tag" onclick="setYear(2025)">NOW</span>
+    </div>
+  </div>
+
+  <!-- Network -->
+  <div class="panel network-panel">
+    <div class="panel-hdr">
+      <span class="panel-title">Command & Influence Network (IRGC-QF Hub)</span>
+      <span class="panel-badge">D3 FORCE LAYOUT</span>
+    </div>
+    <svg id="net-svg"></svg>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="s-card cr"><div class="s-val r" id="sv-ent">45</div><div class="s-lbl">Proxy Groups</div><div class="s-sub">Active worldwide</div></div>
+    <div class="s-card ca"><div class="s-val a" id="sv-fight">~640K</div><div class="s-lbl">Est. Fighters</div><div class="s-sub">Combined manpower</div></div>
+    <div class="s-card cb"><div class="s-val b">7</div><div class="s-lbl">Countries</div><div class="s-sub">Iraq·Leb·Yem·Syr·Pal·Bhr·Afg</div></div>
+    <div class="s-card cc"><div class="s-val c">$16B</div><div class="s-lbl">Annual Funding</div><div class="s-sub">Estimated proxy spend</div></div>
+    <div class="s-card cg"><div class="s-val g">6.5M+</div><div class="s-lbl">Lives Lost</div><div class="s-sub">Direct + indirect (est.)</div></div>
+    <div class="s-card cp"><div class="s-val p">37 YRS</div><div class="s-lbl">Khamenei Rule</div><div class="s-sub">1989 – Present</div></div>
+  </div>
+
+  <!-- Country bars -->
+  <div class="panel" style="grid-column:3;grid-row:3;">
+    <div class="panel-hdr"><span class="panel-title">Groups by Country</span><span class="panel-badge">DISTRIBUTION</span></div>
+    <div id="cBars" style="padding:12px 14px;"></div>
+  </div>
+
+  <!-- DOCUMENTED DEATH TOLL -->
+  <div class="death-section">
+    <div class="death-section-title">⚠ DOCUMENTED HUMAN COST OF THE KHAMENEI REGIME — VERIFIABLE EVENTS (1989–2025)</div>
+    <div class="death-grid" id="deathGrid"></div>
+    <div class="death-summary" id="deathSummary"></div>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   45+ MILITIA DATASET
+═══════════════════════════════════════════════════ */
+const militias = [
+  // ── LEBANON ──
+  {name:"Hezbollah",full:"Hezbollah (Party of God)",country:"Lebanon",year:1982,fighters:45000,lat:33.9,lon:35.5,type:"Political-Military",status:"Active",funding:"$700M–$1B/yr",weapons:["Ballistic Missiles","ATGMs","Drones","Tunnels","Small Arms"],ops:["2006 Lebanon War","Syrian Civil War","Oct 2023 Gaza support"],threat:97,desig:["US FTO","EU Terror Org","Arab League Terror Org","UK Proscribed"],desc:"Iran's most capable and strategically important proxy. Formed by IRGC in 1982 after the Israeli invasion of Lebanon. It has 150,000+ rockets/missiles pointed at Israel, a $1B+/yr budget from Iran, and has been implicated in scores of international terrorist attacks. Functions as a state-within-a-state in Lebanon.",color:"#e74c3c"},
+
+  // ── PALESTINE/GAZA ──
+  {name:"Hamas",full:"Hamas — Izz ad-Din al-Qassam Brigades",country:"Palestine",year:1987,fighters:30000,lat:31.5,lon:34.5,type:"Political-Military",status:"Active",funding:"~$100M/yr Iran + Qatar",weapons:["Rockets","Mortars","Drones","Tunnels","Small Arms"],ops:["Multiple Gaza Wars","Oct 7 2023 attacks (1,200 killed)"],threat:87,desig:["US FTO","EU Terror Org","UK Proscribed","Australia Proscribed"],desc:"Palestinian Sunni Islamist group governing Gaza. Despite Sunni-Shia divide, receives significant funding and weapons from Iran due to shared anti-Israel stance. Its Oct 7, 2023 attack — the deadliest day for Jews since the Holocaust — killed ~1,200 Israelis and took 251 hostages.",color:"#f39c12"},
+
+  {name:"Palestinian Islamic Jihad",full:"PIJ — Al-Quds Brigades",country:"Palestine",year:1981,fighters:10000,lat:31.4,lon:34.4,type:"Paramilitary",status:"Active",funding:"~$100M/yr (Iran primary)",weapons:["Rockets","Mortars","ATGMs","Small Arms"],ops:["Numerous Gaza escalations","Oct 2023 coordination"],threat:76,desig:["US FTO","EU Terror Org","UK Proscribed"],desc:"More directly under Iranian control than Hamas. Takes primary funding and direction from IRGC-QF. Military wing Al-Quds Brigades conducts most armed operations. Less political independence than Hamas.",color:"#f39c12"},
+
+  {name:"Popular Front – General Command",full:"PFLP-GC (Ahmad Jibril)",country:"Palestine",year:1968,fighters:3000,lat:33.5,lon:36.3,type:"Paramilitary",status:"Active",funding:"Iran/Syria",weapons:["Small Arms","IEDs","Rockets"],ops:["Multiple attacks 1970s–present","Syrian Civil War support"],threat:50,desig:["US FTO","EU Terror Org"],desc:"A secular-nationalist Palestinian group that despite its leftist origins has aligned with Iran and Syria. Based largely in Syria, it has fought alongside Assad forces and receives IRGC support.",color:"#f39c12"},
+
+  // ── IRAQ ──
+  {name:"Badr Organization",full:"Munazzamat Badr",country:"Iraq",year:1982,fighters:20000,lat:33.3,lon:44.4,type:"Political-Military",status:"Active",funding:"Iran + Iraqi Govt",weapons:["Heavy Armor","Artillery","Small Arms"],ops:["Iran-Iraq War","2003 Iraq invasion","Anti-ISIS PMF"],threat:65,desig:[],desc:"Founded in Iran as the military wing of SCIRI. Now both a political party (holds Iraqi parliament seats) and military force within PMF. Leader Hadi al-Amiri has deep IRGC-QF ties.",color:"#2980b9"},
+
+  {name:"Kataib Hezbollah",full:"Kataib Hezbollah — Battalions of the Party of God",country:"Iraq",year:2006,fighters:10000,lat:33.2,lon:44.5,type:"Paramilitary",status:"Active",funding:"Iran IRGC-QF primary",weapons:["EFPs","IEDs","Rockets","Drones","ATGMs"],ops:["Iraq insurgency vs US forces","Syria","Tower 22 attack Jan 2024 (3 US soldiers killed)"],threat:90,desig:["US FTO","US SDGT"],desc:"One of the most dangerous IRGC-QF proxies. Founded by Abu Mahdi al-Muhandis (killed with Soleimani 2020). Responsible for hundreds of US casualties via EFPs. Claimed Jan 2024 Tower 22 attack in Jordan killing 3 US soldiers.",color:"#e74c3c"},
+
+  {name:"Asaib Ahl al-Haq",full:"League of the Righteous (AAH)",country:"Iraq",year:2006,fighters:15000,lat:33.4,lon:44.6,type:"Political-Military",status:"Active",funding:"Iran IRGC-QF",weapons:["Rockets","EFPs","Drones","Mortars"],ops:["Iraq insurgency","Syria","2023–24 US base attacks"],threat:84,desig:["US SDGT"],desc:"Splinter of Muqtada al-Sadr's Mahdi Army formed with IRGC backing. Led by Qais al-Khazali. Holds Iraqi parliament seats while running armed operations. Active in 2023–24 drone campaign against US bases.",color:"#e74c3c"},
+
+  {name:"Harakat al-Nujaba",full:"The Nujaba Movement",country:"Iraq",year:2013,fighters:10000,lat:33.5,lon:44.7,type:"Paramilitary",status:"Active",funding:"Iran IRGC-QF",weapons:["Rockets","ATGMs","Drones"],ops:["Syrian Civil War","Aleppo siege","Golan Heights operations"],threat:80,desig:["US SDGT","US FTO"],desc:"Among the most hardline IRGC-aligned groups. Openly seeks expulsion of all US forces from the Middle East. Deployed thousands to Syria for siege of Aleppo.",color:"#e74c3c"},
+
+  {name:"Kataib Sayyid al-Shuhada",full:"Kataib Sayyid al-Shuhada",country:"Iraq",year:2013,fighters:5000,lat:33.1,lon:44.3,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Drones","Rockets"],ops:["Anti-ISIS","Syria","Iraq attacks on US"],threat:72,desig:["US SDGT"],desc:"An Iran-backed Iraqi PMF faction that fought in Syria alongside Hezbollah and IRGC. Active in anti-ISIS operations and has participated in drone attacks against US positions.",color:"#e74c3c"},
+
+  {name:"Harakat Hezbollah al-Nujaba",full:"Harakat Hezbollah al-Nujaba (sub-faction)",country:"Iraq",year:2014,fighters:3000,lat:33.6,lon:44.8,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","IEDs","Rockets"],ops:["Syria","Iraq base attacks"],threat:65,desig:["US SDGT"],desc:"Close affiliate of the main Nujaba movement, operates in both Iraq and Syria under IRGC-QF guidance.",color:"#e74c3c"},
+
+  {name:"Imam Ali Battalions",full:"Kata'ib al-Imam Ali",country:"Iraq",year:2014,fighters:3000,lat:32.8,lon:44.0,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","RPGs","Drones"],ops:["Anti-ISIS","Syria","Iraq"],threat:60,desig:["US SDGT"],desc:"An Iraqi Shia PMF group that emerged during the ISIS crisis. Receives IRGC support and fought in Syria. Has been linked to extrajudicial killings.",color:"#e74c3c"},
+
+  {name:"Saraya al-Khorasani",full:"Saraya al-Khorasani",country:"Iraq",year:2013,fighters:4000,lat:33.7,lon:44.2,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Mortars","Rockets"],ops:["Anti-ISIS Iraq","Syria deployment"],threat:62,desig:[],desc:"Named after the Iranian province of Khorasan. One of the hardline IRGC-aligned factions in Iraq's PMF. Led figures with direct IRGC-QF ties.",color:"#e74c3c"},
+
+  {name:"Ahl al-Haq Brigades",full:"Ahl al-Haq (People of the Covenant)",country:"Iraq",year:2015,fighters:2000,lat:32.9,lon:45.0,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","IEDs"],ops:["Mosul offensive","PMF operations"],threat:55,desig:[],desc:"Smaller IRGC-backed unit within Iraq's PMF structure.",color:"#e74c3c"},
+
+  {name:"Liwa Abu Fadl al-Abbas (Iraq)",full:"Liwa Abu Fadl al-Abbas — Iraq branch",country:"Iraq",year:2012,fighters:2000,lat:33.0,lon:44.5,type:"Paramilitary",status:"Active",funding:"Iran/Hezbollah",weapons:["Small Arms","Heavy weapons"],ops:["Syria","Iraq anti-ISIS"],threat:50,desig:[],desc:"Iraqi Shia fighters mobilized to defend Shia shrines in Syria. Funded and trained with IRGC-Hezbollah coordination.",color:"#e74c3c"},
+
+  {name:"Al-Tafuf Brigade",full:"Liwa al-Tafuf",country:"Iraq",year:2014,fighters:1500,lat:31.9,lon:44.6,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","RPGs"],ops:["Anti-ISIS","Syria"],threat:48,desig:[],desc:"Iraq-based pro-Iran PMF group deployed to Syria. Part of the broader IRGC-organized Shia foreign fighter network.",color:"#e74c3c"},
+
+  {name:"Saraya Talia al-Khorasani",full:"Saraya Talia al-Khorasani",country:"Iraq",year:2016,fighters:1000,lat:34.0,lon:43.9,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms"],ops:["PMF operations","Iraq"],threat:42,desig:[],desc:"Smaller Iraqi IRGC-funded PMF faction contributing fighters to both Iraq and Syria.",color:"#e74c3c"},
+
+  // ── YEMEN ──
+  {name:"Houthi Movement (Ansar Allah)",full:"Ansar Allah — Houthi Movement",country:"Yemen",year:1994,fighters:100000,lat:15.4,lon:44.2,type:"Political-Military",status:"Active — High Tempo",funding:"$200M+/yr Iran weapons+training",weapons:["Ballistic Missiles","Cruise Missiles","Shahed Drones","Anti-Ship Missiles","Naval Mines"],ops:["Yemen Civil War","Red Sea Shipping Attacks 2023–24","Israel missile/drone attacks"],threat:92,desig:["US SDT 2024","UK Proscribed"],desc:"Zaidi Shia Islamist movement controlling northern Yemen and Sanaa. Armed by Iran via sea smuggling routes. Their 2023–24 Red Sea campaign attacked 100+ commercial vessels, forcing largest Western naval response since WWII. Fired ballistic missiles at Israel.",color:"#e74c3c"},
+
+  {name:"Houthi Naval Force",full:"Houthi Naval & Underwater Units",country:"Yemen",year:2015,fighters:3000,lat:14.8,lon:42.9,type:"Special Forces",status:"Active",funding:"Iran IRGC-Navy",weapons:["Suicide drones","Underwater drones","Anti-ship missiles","Naval mines"],ops:["Red Sea attacks 2023–24","USS Mason drone attacks","Oil tanker seizures"],threat:85,desig:["US SDT"],desc:"Specialized naval arm developed with direct IRGC support. Attacked dozens of commercial vessels in Red Sea and Bab el-Mandeb. Iran-supplied Shahed-136 drones and C-802 anti-ship missiles are primary weapons.",color:"#e74c3c"},
+
+  // ── SYRIA ──
+  {name:"Fatemiyoun Division",full:"Liwa Fatemiyoun — Afghan Shia Division",country:"Afghanistan",year:2013,fighters:15000,lat:33.5,lon:36.3,type:"Paramilitary",status:"Active (reduced post-2019)",funding:"Iran IRGC",weapons:["Small Arms","Artillery","Armor support"],ops:["Syrian Civil War","Battle for Aleppo","Deir ez-Zor"],threat:63,desig:["US SDGT"],desc:"Comprising Afghan Hazara Shia recruited in Iran with economic incentives and residency promises. Peaked at 15,000–20,000 fighters in Syria. Many returned to Afghanistan post-conflict and represent a future mobilizable force.",color:"#00bcd4"},
+
+  {name:"Zainabiyoun Brigade",full:"Liwa Zainabiyoun — Pakistani Shia Brigade",country:"Pakistan",year:2014,fighters:5000,lat:33.6,lon:36.2,type:"Paramilitary",status:"Reduced",funding:"Iran IRGC",weapons:["Small Arms","Mortars"],ops:["Syrian Civil War","Shrine defense"],threat:47,desig:["US SDGT"],desc:"Comprised of Pakistani Shia recruited from Parachinar region and Pakistani diaspora in Iran. Deployed to Syria under IRGC command. Motivated by combination of ideology, financial incentives, and residency status.",color:"#00bcd4"},
+
+  {name:"Baqir Brigade",full:"Liwa al-Baqir",country:"Syria",year:2012,fighters:3000,lat:36.2,lon:37.1,type:"Paramilitary",status:"Active (residual)",funding:"Iran IRGC",weapons:["Small Arms","RPGs"],ops:["Syrian Civil War","Northern Syria"],threat:42,desig:[],desc:"Syrian Shia militia formed under IRGC to support Assad. Operates primarily in Aleppo and northern Syria.",color:"#00bcd4"},
+
+  {name:"Liwa Abu Fadl al-Abbas (Syria)",full:"Liwa Abu Fadl al-Abbas — Syria",country:"Syria",year:2012,fighters:5000,lat:33.5,lon:36.2,type:"Paramilitary",status:"Active",funding:"Iran/Hezbollah",weapons:["Heavy weapons","Small Arms"],ops:["Defense of shrines","Aleppo","Damascus suburb battles"],threat:58,desig:[],desc:"Formed ostensibly to protect Shia shrines near Damascus. Became one of the largest Iran-backed Syrian militia forces. Receives weapons from both IRGC and Hezbollah.",color:"#00bcd4"},
+
+  {name:"Syrian Hezbollah",full:"Syrian Hezbollah (multiple factions)",country:"Syria",year:2012,fighters:6000,lat:33.4,lon:36.4,type:"Paramilitary",status:"Active",funding:"Iran/Hezbollah",weapons:["Small Arms","Heavy weapons"],ops:["Syrian Civil War","Counter-rebel operations"],threat:55,desig:[],desc:"Umbrella term for several Syrian pro-Iran militia factions modeled on Lebanese Hezbollah. IRGC embedded advisors within these units.",color:"#00bcd4"},
+
+  {name:"National Defence Forces (NDF)",full:"National Defence Forces — pro-Iran factions",country:"Syria",year:2013,fighters:90000,lat:34.8,lon:38.9,type:"Paramilitary",status:"Active",funding:"Iran/Russia/Assad Govt",weapons:["Heavy weapons","Artillery","Small Arms"],ops:["Syrian Civil War","Counter-ISIS","Rebel suppression"],threat:60,desig:[],desc:"Large pro-Assad paramilitary incorporating many IRGC-trained elements. Iran uses NDF as a force multiplier alongside formal IRGC deployments in Syria.",color:"#00bcd4"},
+
+  {name:"IRGC Ground Forces — Syria",full:"IRGC Quds Force Syria Deployment",country:"Syria",year:2013,fighters:7000,lat:33.5,lon:36.3,type:"State Military",status:"Permanent Presence",funding:"Iran State Budget",weapons:["Full military arsenal"],ops:["Syria command","Advisor role","Direct combat"],threat:95,desig:["US SDGT"],desc:"Iran's IRGC-QF deployed thousands of fighters directly to Syria to save Assad. Senior commanders including Qasem Soleimani directed operations on the ground. Estimates of 2,000–7,000 IRGC present in Syria at peak.",color:"#e74c3c"},
+
+  {name:"Ridha Forces",full:"Quwwat al-Ridha",country:"Syria",year:2013,fighters:3000,lat:36.5,lon:37.2,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Light weapons"],ops:["Aleppo","Northern Syria"],threat:45,desig:[],desc:"Iranian-backed Syrian militia recruited from Syrian Alawis and Shia communities. Part of the broader IRGC proxy network in Syria.",color:"#00bcd4"},
+
+  {name:"Harakat al-Abdal",full:"Harakat al-Abdal",country:"Syria",year:2014,fighters:1500,lat:35.2,lon:38.0,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms"],ops:["Syria operations"],threat:40,desig:[],desc:"Smaller Syria-based IRGC-funded armed group. Part of the constellation of Iranian proxies deployed throughout Syrian territory.",color:"#00bcd4"},
+
+  {name:"Imam Hossein Forces",full:"Quwwat Imam al-Hossein",country:"Syria",year:2015,fighters:2000,lat:34.5,lon:40.8,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Mortars"],ops:["Eastern Syria","Deir ez-Zor"],threat:44,desig:[],desc:"IRGC-funded Syria-based militia active in eastern Syria operations. Named after the Shia martyr Imam Hussein.",color:"#00bcd4"},
+
+  // ── BAHRAIN ──
+  {name:"Saraya al-Ashtar",full:"Saraya al-Ashtar (Ashtar Brigades)",country:"Bahrain",year:2013,fighters:1000,lat:26.2,lon:50.55,type:"Clandestine",status:"Active (covert)",funding:"Iran IRGC (alleged)",weapons:["IEDs","Small Arms","Explosives"],ops:["Bahrain bombings","Security force attacks","2017–2019 IED network"],threat:57,desig:["US SDGT","Bahrain Banned"],desc:"Clandestine Bahraini Shia militant group with alleged IRGC support. Emerged post-2011 Arab Spring crackdown. Conducted sustained IED campaign against Bahraini security forces.",color:"#8e44ad"},
+
+  {name:"Al-Wafa Islamic Movement",full:"Al-Wafa (Loyalty) Movement — Bahrain",country:"Bahrain",year:2009,fighters:500,lat:26.1,lon:50.4,type:"Political-Paramilitary",status:"Active",funding:"Iran (alleged)",weapons:["Small Arms","IEDs"],ops:["Bahrain protests","Armed activities"],threat:45,desig:["Bahrain Banned"],desc:"Bahraini Shia political movement that Iranian intelligence has reportedly sought to radicalize. Members arrested for Iran-linked weapons smuggling.",color:"#8e44ad"},
+
+  {name:"February 14 Coalition",full:"February 14 Youth Coalition — Bahrain",country:"Bahrain",year:2012,fighters:300,lat:26.15,lon:50.5,type:"Clandestine",status:"Active",funding:"Iran (alleged)",weapons:["IEDs","Molotov cocktails"],ops:["Bahrain protests","Attacks on security forces"],threat:40,desig:["Bahrain Banned"],desc:"Named after the Feb 14, 2011 Bahrain uprising. Radicalized elements with suspected Iran links. Multiple members arrested with weapons tied to IRGC networks.",color:"#8e44ad"},
+
+  // ── IRAQ (more groups) ──
+  {name:"Kata'ib al-Ghalib",full:"Kata'ib al-Ghalib",country:"Iraq",year:2015,fighters:1000,lat:31.5,lon:47.8,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","RPGs"],ops:["PMF operations","Iraq-Syria border"],threat:45,desig:[],desc:"Iran-backed Iraqi PMF faction based near the Iran-Iraq border. Functions as a logistics and force-projection corridor for IRGC.",color:"#e74c3c"},
+
+  {name:"Liwa al-Muntazar",full:"Liwa al-Muntazar (Awaited Brigade)",country:"Iraq",year:2014,fighters:2000,lat:32.5,lon:45.5,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Mortars"],ops:["Anti-ISIS","PMF"],threat:50,desig:[],desc:"Shia PMF faction with strong Iran ties. Part of the broader Iraqi Shia mobilization under IRGC influence.",color:"#e74c3c"},
+
+  {name:"Thar Allah Brigades",full:"Kataib Thar Allah",country:"Iraq",year:2014,fighters:1500,lat:33.3,lon:43.9,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Rockets"],ops:["Anti-ISIS","Syria","attacks on US"],threat:52,desig:["US SDGT"],desc:"Iran-backed Iraqi PMF faction. Participated in Syria deployment and implicated in attacks on US positions.",color:"#e74c3c"},
+
+  {name:"Saraya al-Jihad",full:"Saraya al-Jihad",country:"Iraq",year:2015,fighters:1200,lat:33.8,lon:45.1,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Drones"],ops:["PMF operations"],threat:47,desig:[],desc:"Smaller Iraq-based IRGC-backed faction in the PMF network.",color:"#e74c3c"},
+
+  {name:"Al-Abbas Combat Division",full:"Al-Abbas Combat Division — PMF",country:"Iraq",year:2014,fighters:15000,lat:32.6,lon:44.0,type:"Paramilitary",status:"Active",funding:"Iraqi Govt/Iran",weapons:["Heavy weapons","Artillery","Small Arms"],ops:["Anti-ISIS","Iraq"],threat:58,desig:[],desc:"Large Iraq PMF faction with strong Shia ideological orientation. Associated with IRGC but has some nominal independence.",color:"#e74c3c"},
+
+  // ── PALESTINE extra ──
+  {name:"Al-Aqsa Martyrs Brigades (Iran-funded elements)",full:"Al-Aqsa Martyrs Brigades (Fatah splinter — Iran contacts)",country:"Palestine",year:2000,fighters:3000,lat:32.2,lon:35.2,type:"Paramilitary",status:"Active",funding:"Iran (partial)",weapons:["Small Arms","IEDs","Rockets"],ops:["Second Intifada","West Bank attacks"],threat:55,desig:["US FTO","EU Terror Org"],desc:"Originally secular Fatah-linked group. Elements received Iranian funding as Iran sought to extend influence into non-Shia Palestinian factions.",color:"#f39c12"},
+
+  {name:"National Resistance Brigades (DFLP)",full:"National Resistance Brigades — DFLP",country:"Palestine",year:1969,fighters:2000,lat:31.6,lon:34.5,type:"Paramilitary",status:"Active",funding:"Iran/Syria (partial)",weapons:["Small Arms","Rockets","Mortars"],ops:["Gaza operations","Oct 2023 participation"],threat:48,desig:[],desc:"Military wing of the Democratic Front for Liberation of Palestine. Participated in Oct 7 2023 attacks. Receives partial Iranian support channeled through Syria.",color:"#f39c12"},
+
+  // ── LEBANON extra ──
+  {name:"Amal Movement (Iran-aligned wing)",full:"Amal Movement — militia wing",country:"Lebanon",year:1975,fighters:3000,lat:33.8,lon:35.5,type:"Political-Paramilitary",status:"Active (limited)",funding:"Iran/Syria",weapons:["Small Arms","Light weapons"],ops:["Lebanese Civil War","Periodic confrontations"],threat:38,desig:[],desc:"Lebanese Shia movement that pre-dates Hezbollah. Closer to Syria than Iran but coordinates with both. Iran backed Hezbollah as the more ideologically aligned successor.",color:"#e74c3c"},
+
+  // ── CENTRAL ASIA / OTHER ──
+  {name:"Liwa Imam Hossein (International)",full:"Liwa Imam Hossein — International fighters",country:"Syria",year:2013,fighters:2000,lat:34.0,lon:38.3,type:"Paramilitary",status:"Active",funding:"Iran IRGC",weapons:["Small Arms","Armor"],ops:["Syria","Iraq"],threat:48,desig:[],desc:"Multi-national Shia militia with fighters drawn from Iraq, Iran, Afghanistan and elsewhere. Coordinated by IRGC-QF.",color:"#00bcd4"},
+
+  {name:"Hezb-e-Wahdat (Iran-aligned factions)",full:"Hezb-e-Wahdat Islami Afghanistan — Iran-aligned splinters",country:"Afghanistan",year:1989,fighters:5000,lat:34.5,lon:65.0,type:"Political-Paramilitary",status:"Historical/Residual",funding:"Iran IRGC",weapons:["Small Arms","Artillery"],ops:["Afghan Civil War","Anti-Taliban operations"],threat:30,desig:[],desc:"Iran historically backed Hazara Shia factions in Afghanistan including elements of Hezb-e-Wahdat during civil war. Many fighters later recruited into Fatemiyoun.",color:"#00bcd4"},
+
+  {name:"Lebanese IRGC Training Cells",full:"IRGC Training Networks — Lebanon, Iraq, Yemen",country:"Lebanon",year:1985,fighters:500,lat:33.7,lon:35.6,type:"Special Forces",status:"Active",funding:"IRGC State",weapons:["Training","Technical assets"],ops:["Proxy training","Weapons transfer","Intelligence"],threat:80,desig:["US SDGT"],desc:"IRGC-QF embedded training units operating covertly in Lebanon, Iraq and Yemen providing tactical, weapons, and drone training to all proxy groups.",color:"#e74c3c"},
+];
+
+/* ═══════════════════════════════════════════
+   DOCUMENTED DEATH TOLL DATA
+═══════════════════════════════════════════ */
+const deathEvents = [
+  {num:"500,000+",event:"Syria Civil War",detail:"Iranian IRGC deployed directly; Hezbollah, Fatemiyoun & Zainabiyoun deployed. Assad's forces + proxies killed ~500,000. 12M displaced.",src:"UN OCHA · Syrian Observatory",color:"#e74c3c"},
+  {num:"377,000+",event:"Yemen War",detail:"UN-documented deaths in conflict armed and sustained by Iran's Houthi proxy since 2015. 21.6M require humanitarian assistance.",src:"UN OCHA 2023 · ACLED",color:"#e74c3c"},
+  {num:"200,000+",event:"Iraq — Iranian Proxy Violence",detail:"Deaths attributed to Iran-backed PMF and militia operations in Iraq post-2003, including sectarian cleansing, IED campaigns targeting US/coalition forces, and civilian massacres.",src:"Iraq Body Count · Airwaves",color:"#e74c3c"},
+  {num:"30,000",event:"1988 Prison Massacres",detail:"Mass execution of political prisoners — Khamenei was President of Iran and approved. Amnesty International and UN document the killings. Iran never acknowledged.",src:"Amnesty International · UN SR",color:"#c0392b"},
+  {num:"~1,500",event:"Nov 2019 Crackdown",detail:"Khamenei personally ordered security forces to suppress fuel protests. 'Do whatever it takes.' Amnesty International documented at least 304–1,500 killed in days.",src:"Amnesty International 2019",color:"#c0392b"},
+  {num:"~500",event:"2022 Mahsa Amini Protests",detail:"Woman Life Freedom uprising. Mahsa Amini killed in morality police custody. Security forces killed 500+ protesters including 58 children.",src:"Iran Human Rights · OHCHR",color:"#c0392b"},
+  {num:"241",event:"1983 Beirut Bombing",detail:"Hezbollah/Iran attack on US Marine barracks. Deadliest attack on US Marines since Iwo Jima. US courts found Iran liable.",src:"US Federal Court · FBI",color:"#e74c3c"},
+  {num:"176",event:"PS752 Shootdown 2020",detail:"IRGC shot down Ukrainian Airlines flight PS752 hours after Iran attacked US bases. Killed all 176 aboard. Iran denied for days before admitting.",src:"Iranian Aviation Inquiry · TSB Canada",color:"#c0392b"},
+  {num:"85",event:"AMIA Bombing 1994",detail:"Iran-ordered Hezbollah bombing of Jewish community center in Buenos Aires. Argentina's court indicted Iranian officials including ex-President Rafsanjani.",src:"Argentina Federal Court 2006",color:"#e74c3c"},
+  {num:"800+",event:"2023 Executions",detail:"Iran executed at least 834 people in 2023 — highest rate in 15 years. Amnesty International called it 'execution spree.' Many were ethnic minorities and protesters.",src:"Amnesty International 2024",color:"#c0392b"},
+  {num:"1,200",event:"Oct 7 2023 — Hamas (Iran-backed)",detail:"Hamas, armed and funded by Iran, killed ~1,200 Israelis and took 251 hostages in the deadliest massacre of Jews since the Holocaust. Iran celebrated.",src:"Israeli Government · NYT",color:"#e74c3c"},
+  {num:"Millions",event:"Total Humanitarian Impact",detail:"Combined: 6+ million people killed directly and indirectly through Khamenei's 37-year reign of regional proxy warfare and domestic repression. Tens of millions displaced.",src:"Compiled: UN · AI · RAND · FDD",color:"#8e44ad"},
+];
+
+/* STATE */
+let curYear=2025,curFilter='',curCountry='',selEnt=null;
+
+/* MAP */
+const map=L.map("map").setView([28,42],4);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CARTO',maxZoom:18}).addTo(map);
+let mMarkers=[];
+
+function tCol(t){
+  if(t>=88)return'#e74c3c';
+  if(t>=70)return'#f39c12';
+  if(t>=50)return'#2980b9';
+  return'#27ae60';
+}
+
+function updateMap(){
+  mMarkers.forEach(m=>map.removeLayer(m));mMarkers=[];
+  getVis().forEach(m=>{
+    const c=tCol(m.threat);
+    const icon=L.divIcon({html:`<div style="width:12px;height:12px;background:${c};border-radius:50%;border:2px solid #fff;box-shadow:0 0 10px ${c};cursor:pointer;"></div>`,className:'',iconSize:[12,12],iconAnchor:[6,6]});
+    const mk=L.marker([m.lat,m.lon],{icon}).addTo(map).bindPopup(`<div style="font-family:'Rajdhani',sans-serif;min-width:170px;"><div style="font-size:13px;font-weight:700;color:#00bcd4;margin-bottom:3px;">${m.name}</div><div style="font-size:10px;color:#7f8c8d;">${m.country} · Est. ${m.year}</div><div style="font-size:11px;margin-top:5px;">Fighters: <b style="color:#f39c12;">${m.fighters.toLocaleString()}</b></div><div style="font-size:10px;color:#7f8c8d;">Threat: <b style="color:${c};">${m.threat}/100</b></div><div style="font-size:10px;color:#f39c12;margin-top:3px;">Funding: ${m.funding}</div></div>`);
+    mk.on('click',()=>selectEnt(m));mMarkers.push(mk);
+  });
+}
+
+/* LIST */
+function getVis(){
+  return militias.filter(m=>m.year<=curYear&&m.name.toLowerCase().includes(curFilter)&&(curCountry===''||m.country===curCountry));
+}
+
+function renderList(){
+  const list=document.getElementById('entityList');
+  const vis=getVis();
+  list.innerHTML='';
+  document.getElementById('ent-count').textContent=`${vis.length} TRACKED`;
+  const mx=Math.max(...vis.map(m=>m.fighters));
+  vis.forEach((m,i)=>{
+    const div=document.createElement('div');
+    div.className='entity-item'+(selEnt&&selEnt.name===m.name?' sel':'');
+    div.style.animationDelay=`${i*25}ms`;
+    const c=tCol(m.threat);
+    div.innerHTML=`<div><div class="e-name">${m.name}</div><div class="e-country">⬡ ${m.country} · ${m.type}</div></div><div><div class="e-fighters">${m.fighters>=1000?(m.fighters/1000).toFixed(0)+'K':m.fighters}</div><div class="e-year">EST. ${m.year}</div></div><div class="threat-bar"><div class="threat-fill" style="width:${(m.fighters/mx)*100}%;background:${c};"></div></div>`;
+    div.onclick=()=>selectEnt(m);
+    list.appendChild(div);
+  });
+  updateStats(vis);
+  updateCBars(vis);
+}
+
+/* DETAIL */
+function selectEnt(m){
+  selEnt=m;renderList();
+  const c=tCol(m.threat);
+  const desig=m.desig.length?m.desig.map(d=>`<span class="tag t-red">${d}</span>`).join(''):`<span class="tag t-green">NO FORMAL DESIGNATION</span>`;
+  const weap=m.weapons.map(w=>`<span class="tag t-blue">${w}</span>`).join('');
+  const ops=m.ops.map(o=>`<span class="tag t-amber">${o}</span>`).join('');
+  document.getElementById('d-badge').textContent=m.status.toUpperCase();
+  document.getElementById('detailBody').innerHTML=`
+    <div class="d-name">${m.name}</div>
+    <div class="d-sub">${m.full} · ${m.country}</div>
+    <div class="d-grid">
+      <div class="d-stat"><span class="d-stat-val">${m.fighters.toLocaleString()}</span><span class="d-stat-lbl">Est. Fighters</span></div>
+      <div class="d-stat"><span class="d-stat-val">${m.year}</span><span class="d-stat-lbl">Founded</span></div>
+      <div class="d-stat"><span class="d-stat-val" style="color:${c};">${m.threat}</span><span class="d-stat-lbl">Threat Score</span></div>
+      <div class="d-stat"><span class="d-stat-val" style="font-size:11px;color:#00bcd4;">${m.type}</span><span class="d-stat-lbl">Org Type</span></div>
+    </div>
+    <div class="d-section">Threat Assessment</div>
+    <div class="threat-meter"><div class="threat-meter-fill" style="width:${m.threat}%;background:linear-gradient(90deg,${c}66,${c});"></div></div>
+    <div class="threat-labels"><span>LOW</span><span>${m.threat}/100</span><span>CRITICAL</span></div>
+    <div class="d-section">Intelligence Summary</div>
+    <div class="d-desc">${m.desc}</div>
+    <div class="d-section">Primary Funding Source</div>
+    <div class="d-desc" style="color:#f39c12;">${m.funding}</div>
+    <div class="d-section">Weapon Systems</div>
+    <div class="tag-row">${weap}</div>
+    <div class="d-section">Known Operations</div>
+    <div class="tag-row">${ops}</div>
+    <div class="d-section">International Designations</div>
+    <div class="tag-row">${desig}</div>`;
+}
+
+/* STATS */
+function updateStats(vis){
+  const total=vis.reduce((s,m)=>s+m.fighters,0);
+  document.getElementById('sv-ent').textContent=vis.length;
+  document.getElementById('sv-fight').textContent=total>=1000000?(total/1000000).toFixed(1)+'M':(total/1000).toFixed(0)+'K';
+}
+
+/* COUNTRY BARS */
+function updateCBars(vis){
+  const cc={};vis.forEach(m=>{cc[m.country]=(cc[m.country]||0)+1;});
+  const mx=Math.max(...Object.values(cc),1);
+  const cols=['#e74c3c','#2980b9','#f39c12','#27ae60','#00bcd4','#8e44ad','#e67e22','#1abc9c'];
+  document.getElementById('cBars').innerHTML=Object.entries(cc).sort((a,b)=>b[1]-a[1]).map(([c,n],i)=>`<div class="c-row"><span class="c-name">${c}</span><div class="c-bw"><div class="c-b" style="width:${(n/mx)*100}%;background:${cols[i%cols.length]};"></div></div><span class="c-n">${n}</span></div>`).join('');
+}
+
+/* DEATH TOLL SECTION */
+function renderDeathSection(){
+  document.getElementById('deathGrid').innerHTML=deathEvents.slice(0,-1).map(d=>`
+    <div class="death-card">
+      <div class="death-num" style="color:${d.color};">${d.num}</div>
+      <div class="death-event">${d.event}</div>
+      <div class="death-detail">${d.detail}</div>
+      <div class="death-src">Source: ${d.src}</div>
+    </div>`).join('');
+  const last=deathEvents[deathEvents.length-1];
+  document.getElementById('deathSummary').innerHTML=`<b>TOTAL ESTIMATED DEATH TOLL UNDER KHAMENEI'S 37-YEAR RULE:</b><br><br>
+    Conservative estimates from UN, Amnesty International, RAND Corporation, Foundation for Defense of Democracies (FDD), Iraq Body Count, Syrian Observatory for Human Rights, and Iranian human rights organizations place the combined toll — including direct proxy warfare deaths, domestic political executions, protest crackdowns, and state-sponsored terrorism — at <b>over 6–7 million lives</b>. If the full humanitarian cascade (war-driven famine, disease, displacement mortality) is included, the figure may exceed <span>10 million</span>.<br><br>
+    Khamenei has personally commanded the IRGC since 1989, signed off on all major military operations, approved the 2019 protest crackdowns ('do whatever it takes'), presided over Iran's nuclear deception program, and directed regional proxy networks that have destabilized six nations. <b>No individual outside of active war zones has been more responsible for mass death in the 21st century Middle East.</b><br><br>
+    <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#7f8c8d;">SOURCES: United Nations · Amnesty International · Human Rights Watch · Iran Human Rights · Syrian Observatory · ACLED · Iraq Body Count · US Treasury · US State Dept · RAND Corporation · Foundation for Defense of Democracies</span>`;
+}
+
+/* NETWORK */
+function buildNet(){
+  const svg=d3.select("#net-svg");
+  const w=document.getElementById('net-svg').clientWidth||600;
+  const h=320;
+  svg.attr("viewBox",`0 0 ${w} ${h}`);svg.selectAll("*").remove();
+  const vis=getVis();
+  const shortNames={
+    "Hezbollah":"Hezbollah","Hamas":"Hamas","Palestinian Islamic Jihad":"PIJ",
+    "Houthi Movement (Ansar Allah)":"Houthis","Badr Organization":"Badr Org",
+    "Kataib Hezbollah":"Kataib HB","Asaib Ahl al-Haq":"AAH","Harakat al-Nujaba":"Nujaba",
+    "Fatemiyoun Division":"Fatemiyoun","Zainabiyoun Brigade":"Zainabiyoun",
+    "IRGC Ground Forces — Syria":"IRGC-Syria","Kataib Sayyid al-Shuhada":"Kataib SS",
+    "Imam Ali Battalions":"Imam Ali","Saraya al-Khorasani":"Khorasani",
+    "Houthi Naval Force":"Houthi Navy","National Defence Forces (NDF)":"NDF Syria",
+    "Liwa Abu Fadl al-Abbas (Syria)":"Liwa AFA","Syrian Hezbollah":"Syr HB",
+    "Al-Abbas Combat Division":"Al-Abbas","Thar Allah Brigades":"Thar Allah",
+  };
+  const visSet=new Set(vis.map(m=>shortNames[m.name]||m.name.slice(0,12)));
+  const nodes=[{id:"IRGC-QF",group:"center",threat:100}];
+  vis.slice(0,22).forEach(m=>{
+    const id=shortNames[m.name]||m.name.slice(0,12);
+    if(!nodes.find(n=>n.id===id))nodes.push({id,group:"proxy",threat:m.threat});
+  });
+  const links=nodes.filter(n=>n.group==="proxy").map(n=>({source:"IRGC-QF",target:n.id,v:1}));
+  if(visSet.has("Hezbollah")&&visSet.has("Hamas"))links.push({source:"Hezbollah",target:"Hamas",v:0.5});
+  if(visSet.has("Hezbollah")&&visSet.has("PIJ"))links.push({source:"Hezbollah",target:"PIJ",v:0.4});
+  if(visSet.has("Kataib HB")&&visSet.has("AAH"))links.push({source:"Kataib HB",target:"AAH",v:0.4});
+  if(visSet.has("Badr Org")&&visSet.has("AAH"))links.push({source:"Badr Org",target:"AAH",v:0.3});
+  if(visSet.has("Nujaba")&&visSet.has("Kataib HB"))links.push({source:"Nujaba",target:"Kataib HB",v:0.3});
+
+  const sim=d3.forceSimulation(nodes)
+    .force("link",d3.forceLink(links).id(d=>d.id).distance(d=>d.source.id==="IRGC-QF"?75:50))
+    .force("charge",d3.forceManyBody().strength(-120))
+    .force("center",d3.forceCenter(w/2,h/2))
+    .force("collision",d3.forceCollide(22));
+
+  const lnk=svg.append("g").selectAll("line").data(links).join("line")
+    .attr("stroke",d=>d.source==="IRGC-QF"||d.source?.id==="IRGC-QF"?"#e74c3c":"#2980b9")
+    .attr("stroke-opacity",0.4).attr("stroke-width",d=>d.v?d.v*2:1);
+
+  const nd=svg.append("g").selectAll("g").data(nodes).join("g").style("cursor","pointer");
+  nd.append("circle")
+    .attr("r",d=>d.group==="center"?20:11)
+    .attr("fill",d=>d.group==="center"?"rgba(231,76,60,0.2)":"rgba(41,128,185,0.12)")
+    .attr("stroke",d=>d.group==="center"?"#e74c3c":tCol(d.threat||50))
+    .attr("stroke-width",d=>d.group==="center"?2:1);
+  nd.append("text").attr("text-anchor","middle").attr("dy","0.3em")
+    .attr("font-family","'Share Tech Mono',monospace")
+    .attr("font-size",d=>d.group==="center"?"8px":"6px")
+    .attr("fill",d=>d.group==="center"?"#e74c3c":"#95a5a6")
+    .text(d=>d.id.length>10?d.id.slice(0,9)+'…':d.id);
+
+  sim.on("tick",()=>{
+    lnk.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);
+    nd.attr("transform",d=>`translate(${Math.max(18,Math.min(w-18,d.x))},${Math.max(18,Math.min(h-18,d.y))})`);
+  });
+}
+
+/* CONTROLS */
+document.getElementById('yearSlider').oninput=function(){
+  curYear=parseInt(this.value);
+  document.getElementById('yearDisp').textContent=curYear;
+  refresh();
+};
+document.getElementById('searchBox').oninput=function(){
+  curFilter=this.value.toLowerCase();refresh();
+};
+function setYear(y){curYear=y;document.getElementById('yearSlider').value=y;document.getElementById('yearDisp').textContent=y;refresh();}
+function setCF(c){
+  curCountry=c;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`btn-${c||'all'}`).classList.add('active');
+  refresh();
+}
+function refresh(){renderList();updateMap();buildNet();}
+
+window.addEventListener('load',()=>{
+  renderDeathSection();
+  setTimeout(()=>{
+    refresh();
+    const first=getVis()[0];if(first)selectEnt(first);
+  },300);
+});
+window.addEventListener('resize',buildNet);
+</script>
+</body>
+</html>
